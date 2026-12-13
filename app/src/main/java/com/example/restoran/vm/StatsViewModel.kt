@@ -1,0 +1,69 @@
+package com.example.restoran.vm
+
+import androidx.compose.runtime.*
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.restoran.data.*
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
+
+data class Stats(val total: Int, val perStatus: Map<String, Int>, val nilaiSelesai: Long)
+
+class StatsViewModel : ViewModel() {
+    var date by mutableStateOf(LocalDate.now(ZoneId.of("Asia/Jakarta")).toString()); private set
+    var stats by mutableStateOf<Stats?>(null); private set
+    var loading by mutableStateOf(false); private set
+    var error by mutableStateOf<String?>(null); private set
+
+    fun pick(newDate: String) {
+        if (newDate != date) { date = newDate; stats = null; error = null }
+    }
+
+    fun load() {
+        if (loading) return
+        loading = true
+        error = null
+        val day = date
+        viewModelScope.launch {
+            val all = mutableMapOf<Long, Order>() // setiap ID dihitung sekali
+            var before: Long? = null
+            var failure: String? = null
+            do {
+                when (val r = apiCall { ApiClient.api.orders(before, day, day) }) {
+                    is ApiResult.Ok -> {
+                        r.body.data.orEmpty().forEach { all[it.id] = it }
+                        val next = r.body.sebelum_berikutnya
+                        if (next != null && next == before) failure = "Halaman API berulang."
+                        before = next
+                    }
+                    is ApiResult.Fail -> failure = r.message
+                }
+            } while (before != null && failure == null)
+
+            // Lengkapi dari detail jika daftar tidak memuat status atau total
+            for (o in all.values.toList()) {
+                if (failure != null) break
+                if (o.status == null || (o.status == "selesai" && o.total_rupiah == null)) {
+                    when (val r = apiCall { ApiClient.api.detail(o.id) }) {
+                        is ApiResult.Ok -> all[o.id] = r.body.data!!
+                        is ApiResult.Fail -> failure = r.message
+                    }
+                }
+            }
+
+            if (day == date) {
+                if (failure == null) {
+                    val list = all.values
+                    stats = Stats(
+                        list.size,
+                        listOf("baru", "diproses", "selesai", "dibatalkan")
+                            .associateWith { s -> list.count { it.status == s } },
+                        list.filter { it.status == "selesai" }.sumOf { it.total_rupiah ?: 0L }
+                    )
+                } else error = failure
+            }
+            loading = false
+        }
+    }
+}
