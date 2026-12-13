@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.example.restoran.vm.MenuViewModel
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun MenuScreen(vm: MenuViewModel) {
@@ -17,12 +18,16 @@ fun MenuScreen(vm: MenuViewModel) {
         if (vm.loaded && vm.menu.isEmpty()) Text("Belum ada makanan aktif.")
         LazyColumn {
             items(vm.menu) { m ->
-                ListItem(
-                    headlineContent = { Text(m.nama_makanan) },
-                    supportingContent = { Text(m.kode_makanan) },
-                    trailingContent = { Text(rupiah(m.harga_rupiah)) }
-                )
-                HorizontalDivider()
+                ElevatedCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(m.nama_makanan, style = MaterialTheme.typography.titleMedium)
+                            Text(m.kode_makanan, style = MaterialTheme.typography.labelMedium)
+                        }
+                        Text(rupiah(m.harga_rupiah), color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.titleMedium)
+                    }
+                }
             }
         }
     }

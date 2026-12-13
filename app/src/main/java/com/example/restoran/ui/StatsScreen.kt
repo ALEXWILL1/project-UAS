@@ -26,9 +26,17 @@ fun StatsScreen(vm: StatsViewModel) {
         Button(onClick = vm::load, enabled = !vm.loading) { Text("Tampilkan") }
         LoadState(vm.loading, vm.error, vm.stats != null, vm::load)
         vm.stats?.let { s ->
-            Text("Jumlah pesanan: ${s.total}", style = MaterialTheme.typography.titleLarge)
-            s.perStatus.forEach { (status, jumlah) -> Text("$status: $jumlah") }
-            Text("Nilai pesanan selesai: ${rupiah(s.nilaiSelesai)}", style = MaterialTheme.typography.titleMedium)
+            @Composable
+            fun Baris(label: String, nilai: String) = ElevatedCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(label.replaceFirstChar { it.uppercase() })
+                    Text(nilai, style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            Baris("Jumlah pesanan", "${s.total}")
+            s.perStatus.forEach { (status, jumlah) -> Baris(status, "$jumlah") }
+            Baris("Nilai pesanan selesai", rupiah(s.nilaiSelesai))
         }
     }
 

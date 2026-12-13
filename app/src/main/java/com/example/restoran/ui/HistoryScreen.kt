@@ -1,6 +1,5 @@
 package com.example.restoran.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,13 +30,17 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit) {
         if (vm.loaded && vm.orders.isEmpty()) Text("Belum ada pesanan.")
         LazyColumn(Modifier.weight(1f)) {
             items(vm.orders, key = { it.id }) { o ->
-                ListItem(
-                    headlineContent = { Text("Pesanan #${o.id} - Meja ${o.nomor_meja ?: "-"}") },
-                    supportingContent = { Text("${o.status ?: "-"}  ${o.dibuat_pada ?: ""}") },
-                    trailingContent = { Text(rupiah(o.total_rupiah)) },
-                    modifier = Modifier.clickable { onOpen(o.id) }
-                )
-                HorizontalDivider()
+                ElevatedCard(onClick = { onOpen(o.id) }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Pesanan #${o.id} - Meja ${o.nomor_meja ?: "-"}",
+                                style = MaterialTheme.typography.titleMedium)
+                            StatusChip(o.status)
+                        }
+                        Text(o.dibuat_pada ?: "", style = MaterialTheme.typography.bodySmall)
+                        Text(rupiah(o.total_rupiah), color = MaterialTheme.colorScheme.primary)
+                    }
+                }
             }
             if (vm.next != null) item {
                 Button(onClick = vm::more, enabled = !vm.loading, modifier = Modifier.fillMaxWidth()) {

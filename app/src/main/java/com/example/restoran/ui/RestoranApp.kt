@@ -13,7 +13,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.restoran.vm.*
 
 @Composable
-fun RestoranApp() {
+fun RestoranApp() = RestoranTheme {
+    Surface(Modifier.fillMaxSize()) { AppContent() }
+}
+
+@Composable
+private fun AppContent() {
     val login: LoginViewModel = viewModel()
     if (!login.loggedIn) { LoginScreen(login); return }
 

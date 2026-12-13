@@ -7,7 +7,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object ApiClient {
-    // Hanya disimpan di memori, tidak pernah ditulis ke penyimpanan atau log
+
     var username = ""
     var password = ""
 

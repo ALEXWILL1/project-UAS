@@ -16,7 +16,9 @@ fun LoginScreen(vm: LoginViewModel) {
         Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, androidx.compose.ui.Alignment.CenterVertically)
     ) {
-        Text("Masuk Pelayan", style = MaterialTheme.typography.headlineMedium)
+        Text("\uD83C\uDF7D\uFE0F", style = MaterialTheme.typography.displayLarge)
+        Text("Restoran", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+        Text("Masuk sebagai pelayan untuk mencatat pesanan.")
         OutlinedTextField(user, { user = it }, label = { Text("Username") },
             singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(pass, { pass = it }, label = { Text("Kata sandi") },

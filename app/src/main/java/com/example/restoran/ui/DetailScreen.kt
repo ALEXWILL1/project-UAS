@@ -25,7 +25,7 @@ fun DetailScreen(vm: DetailViewModel, id: Long, onBack: () -> Unit, onUpdated: (
         if (order == null) return@Column
 
         Text("Meja: ${order.nomor_meja ?: "-"}")
-        Text("Status: ${order.status}")
+        StatusChip(order.status)
         order.dibuat_pada?.let { Text("Dibuat: $it") }
         HorizontalDivider()
         order.items.orEmpty().forEach { item ->
