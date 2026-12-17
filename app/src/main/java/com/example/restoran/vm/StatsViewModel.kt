@@ -8,10 +8,16 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 
-data class Stats(val total: Int, val perStatus: Map<String, Int>, val nilaiSelesai: Long)
+data class Stats(
+    val total: Int,
+    val perStatus: Map<String, Int>,
+    val nilaiSelesai: Long,
+    val rataRataSelesai: Long
+)
 
 class StatsViewModel : ViewModel() {
-    private val today = LocalDate.now(ZoneId.of("Asia/Jakarta")).toString()
+    private val zone = ZoneId.of("Asia/Jakarta")
+    private val today = LocalDate.now(zone).toString()
     var from by mutableStateOf(today); private set
     var to by mutableStateOf(today); private set
     var stats by mutableStateOf<Stats?>(null); private set
@@ -28,6 +34,13 @@ class StatsViewModel : ViewModel() {
     fun pickTo(date: String) {
         to = date
         if (from > date) from = date
+        stats = null; error = null
+    }
+
+    fun pickPresetDays(daysBack: Long) {
+        val now = LocalDate.now(zone)
+        from = now.minusDays(daysBack).toString()
+        to = now.toString()
         stats = null; error = null
     }
 
@@ -68,12 +81,13 @@ class StatsViewModel : ViewModel() {
             if (f == from && t == to) {
                 if (failure == null) {
                     val list = all.values
-                    stats = Stats(
-                        list.size,
-                        listOf("baru", "diproses", "selesai", "dibatalkan")
-                            .associateWith { s -> list.count { it.status == s } },
-                        list.filter { it.status == "selesai" }.sumOf { it.total_rupiah ?: 0L }
-                    )
+                    val perStatus = listOf("baru", "diproses", "selesai", "dibatalkan")
+                        .associateWith { s -> list.count { it.status == s } }
+                    val nilaiSelesai = list.filter { it.status == "selesai" }
+                        .sumOf { it.total_rupiah ?: 0L }
+                    val jumlahSelesai = perStatus["selesai"] ?: 0
+                    val rataRata = if (jumlahSelesai > 0) nilaiSelesai / jumlahSelesai else 0L
+                    stats = Stats(list.size, perStatus, nilaiSelesai, rataRata)
                 } else error = failure
             }
             loading = false
