@@ -34,6 +34,27 @@ class OrderViewModel : ViewModel() {
 
     fun remove(code: String) { cart = cart - code }
 
+    // Mengatur jumlah porsi satu makanan langsung (dipakai kolom jumlah di kartu menu)
+    fun setQty(code: String, text: String) {
+        if (text.isBlank()) { cart = cart - code; message = null; return }
+        val n = text.toIntOrNull()
+        message = when {
+            n == null || n !in 1..999 -> "Jumlah porsi harus 1-999."
+            code !in cart && cart.size >= 50 -> "Maksimal 50 jenis makanan."
+            else -> null
+        }
+        if (message == null) cart = cart + (code to n!!)
+    }
+
+    // Tombol +  : tambah 1 porsi
+    fun inc(code: String) = setQty(code, ((cart[code] ?: 0) + 1).toString())
+
+    // Tombol -  : kurangi 1 porsi, kalau sudah 0 makanan keluar dari keranjang
+    fun dec(code: String) {
+        val n = (cart[code] ?: 0) - 1
+        setQty(code, if (n <= 0) "" else n.toString())
+    }
+
     fun submit(onSuccess: () -> Unit) {
         if (sending) return
         pending?.let { send(it, onSuccess); return }

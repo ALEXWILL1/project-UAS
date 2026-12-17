@@ -15,17 +15,26 @@ import java.time.ZoneOffset
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen(vm: StatsViewModel) {
-    var showPicker by remember { mutableStateOf(false) }
+    // 0 = tidak ada pemilih, 1 = memilih tanggal awal, 2 = memilih tanggal akhir
+    var picking by remember { mutableIntStateOf(0) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Statistik Harian (WIB)", style = MaterialTheme.typography.headlineMedium)
-        OutlinedButton(onClick = { showPicker = true }, enabled = !vm.loading) { Text("Tanggal: ${vm.date}") }
+        Text("Statistik (WIB)", style = MaterialTheme.typography.headlineMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { picking = 1 }, enabled = !vm.loading, modifier = Modifier.weight(1f)) {
+                Text("Dari: ${vm.from}")
+            }
+            OutlinedButton(onClick = { picking = 2 }, enabled = !vm.loading, modifier = Modifier.weight(1f)) {
+                Text("Sampai: ${vm.to}")
+            }
+        }
         Button(onClick = vm::load, enabled = !vm.loading) { Text("Tampilkan") }
         LoadState(vm.loading, vm.error, vm.stats != null, vm::load)
         vm.stats?.let { s ->
+            Text("Hasil: ${vm.from} s/d ${vm.to}", style = MaterialTheme.typography.titleMedium)
             @Composable
             fun Baris(label: String, nilai: String) = ElevatedCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -40,20 +49,22 @@ fun StatsScreen(vm: StatsViewModel) {
         }
     }
 
-    if (showPicker) {
+    if (picking != 0) {
         // DatePicker memakai milidetik UTC
+        val awal = if (picking == 1) vm.from else vm.to
         val state = rememberDatePickerState(
-            initialSelectedDateMillis = LocalDate.parse(vm.date)
+            initialSelectedDateMillis = LocalDate.parse(awal)
                 .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         )
         DatePickerDialog(
-            onDismissRequest = { showPicker = false },
+            onDismissRequest = { picking = 0 },
             confirmButton = {
                 TextButton(onClick = {
                     state.selectedDateMillis?.let {
-                        vm.pick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString())
+                        val d = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()
+                        if (picking == 1) vm.pickFrom(d) else vm.pickTo(d)
                     }
-                    showPicker = false
+                    picking = 0
                 }) { Text("Pilih") }
             }
         ) { DatePicker(state) }

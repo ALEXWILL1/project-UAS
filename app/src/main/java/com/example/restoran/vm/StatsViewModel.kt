@@ -11,26 +11,38 @@ import java.time.ZoneId
 data class Stats(val total: Int, val perStatus: Map<String, Int>, val nilaiSelesai: Long)
 
 class StatsViewModel : ViewModel() {
-    var date by mutableStateOf(LocalDate.now(ZoneId.of("Asia/Jakarta")).toString()); private set
+    private val today = LocalDate.now(ZoneId.of("Asia/Jakarta")).toString()
+    var from by mutableStateOf(today); private set
+    var to by mutableStateOf(today); private set
     var stats by mutableStateOf<Stats?>(null); private set
     var loading by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
 
-    fun pick(newDate: String) {
-        if (newDate != date) { date = newDate; stats = null; error = null }
+    // Format yyyy-MM-dd bisa dibandingkan sebagai teks
+    fun pickFrom(date: String) {
+        from = date
+        if (to < date) to = date
+        stats = null; error = null
+    }
+
+    fun pickTo(date: String) {
+        to = date
+        if (from > date) from = date
+        stats = null; error = null
     }
 
     fun load() {
         if (loading) return
         loading = true
         error = null
-        val day = date
+        val f = from
+        val t = to
         viewModelScope.launch {
             val all = mutableMapOf<Long, Order>() // setiap ID dihitung sekali
             var before: Long? = null
             var failure: String? = null
             do {
-                when (val r = apiCall { ApiClient.api.orders(before, day, day) }) {
+                when (val r = apiCall { ApiClient.api.orders(before, f, t) }) {
                     is ApiResult.Ok -> {
                         r.body.data.orEmpty().forEach { all[it.id] = it }
                         val next = r.body.sebelum_berikutnya
@@ -52,7 +64,8 @@ class StatsViewModel : ViewModel() {
                 }
             }
 
-            if (day == date) {
+            // Buang hasil jika rentang tanggal diganti saat memuat
+            if (f == from && t == to) {
                 if (failure == null) {
                     val list = all.values
                     stats = Stats(
